@@ -1,8 +1,7 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {useStore} from '@store';
-
 import BottomCart from '@controleonline/ui-orders/src/react/components/cart/BottomCart';
 import CompanyFilter from '@controleonline/ui-manager/src/react/components/CompanyFilter';
 import AppTypeSwitcher from '@controleonline/ui-common/src/react/components/AppTypeSwitcher';
@@ -27,9 +26,10 @@ import {resolveCurrentPeopleIri} from '@controleonline/ui-logistic/src/react/uti
 import {getBottomNavigationBaseHeight} from '@controleonline/ui-layout/src/react/utils/posBottomNavigation';
 import {app_type, app_type_base} from '@appType';
 import styles from './DefaultLayout.styles';
+import HomeChrome from '@controleonline/../../src/components/HomeChrome';
+import {usesSoftHomepage} from '@controleonline/../../src/pages/homeAppearance';
 import useDefaultLayoutHeader, {resolveBooleanOverride} from './useDefaultLayoutHeader';
 import {POS_TOOLBAR_ROUTE_NAMES, OWNED_BOTTOM_CART_ROUTE_NAMES, resolveDefaultLayoutRoute} from './defaultLayoutRoutes';
-
 const DefaultLayout = ({ children, navigation, route, options }) => {
   const insets = useSafeAreaInsets();
   const {width} = useWindowDimensions();
@@ -38,8 +38,15 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
   const deliveryOrdersStore = useStore('delivery_orders');
   const websocketStore = useStore('websocket');
   const deviceConfigStore = useStore('device_config');
+  const themeStore = useStore('theme');
   const {item: device} = deviceConfigStore.getters;
   const currentCompany = peopleStore?.getters?.currentCompany || null;
+  const themeColors = themeStore?.getters?.colors || {};
+  const pageBackground =
+    themeColors.pageBackground ||
+    themeColors.background ||
+    currentCompany?.theme?.colors?.pageBackground ||
+    currentCompany?.theme?.colors?.background;
   const currentUser = authStore?.getters?.user || null;
   const appType = app_type;
   const isShopApp = app_type === 'SHOP';
@@ -64,8 +71,10 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
   const allowCompanyFilter = !isShopApp && options?.showCompanyFilter;
   const showBottomToolBar = options?.showBottomToolBar;
   const showBottomCart = options?.showBottomCart;
-  const showInlineCompanyFilter =
-    allowCompanyFilter && options?.companyFilterMode !== 'icon';
+  // Company switcher is the header logo (mode=logo). Hide legacy triggers.
+  const showInlineCompanyFilter = false;
+  const showHeaderLogoCompanySelector =
+    allowCompanyFilter && options?.headerShown !== false;
   const [deliveryQueueLoadedForIri, setDeliveryQueueLoadedForIri] = useState('');
   const deliveryQueueLoadOwnerRef = useRef('');
   const deliveryQueueWasLockedRef = useRef(false);
@@ -88,24 +97,22 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
     if (item?.menuKey === 'home' && !hasPosDeviceConfig) {
       return null;
     }
-
     if (item?.menuKey === 'cash_register') {
       if (!requiresCashRegisterLifecycle) {
         return null;
       }
-
       return {
         ...item,
         route: isCashRegisterClosed ? 'CloseCashRegister' : 'CashRegisterIndex',
       };
     }
-
     return item;
   };
   const renderBottomNavigationBar = (presetKey, itemMapper = null) => (
     <RuntimeBottomNavigationBar
       navigation={navigation}
       menuType="toolbar"
+      appearance="soft"
       presetKey={presetKey}
       itemMapper={itemMapper}
       useModernWebChromeProps={useModernWebChromeProps}
@@ -151,7 +158,6 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
       ]),
     [requiresCashRegisterLifecycle],
   );
-
   const isModernDockEnabled =
     effectiveShowBottomToolBar &&
     (
@@ -203,7 +209,6 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
       window.location.replace(href);
       return true;
     }
-
     return false;
   };
 
@@ -219,8 +224,10 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
   const useModernWebChromeProps =
     Platform.OS === 'web' && showBottomCartOverride === false;
 
-  useDefaultLayoutHeader({navigation, currentRouteName, currentCompany, mainCompany: peopleStore?.getters?.mainCompany,
-    isDesktopWeb, showHeaderCompanyFilter: allowCompanyFilter && options?.companyFilterMode === 'icon' && options?.headerShown !== false, companyFilterMode: options?.companyFilterMode});
+  useDefaultLayoutHeader({
+    navigation,
+    showHeaderLogoCompanySelector,
+  });
 
   useEffect(() => {
     if (
@@ -446,7 +453,10 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
   ]);
 
   return (
-    <View style={[styles.container, { paddingTop: options?.headerShown === false ? insets.top : 0 }]}>
+    <View style={[styles.container, pageBackground ? { backgroundColor: pageBackground } : null, { paddingTop: options?.headerShown === false ? insets.top : 0 }]}>
+      {usesSoftHomepage(currentRouteName, appType, options?.homepageAppearance) ? (
+        <HomeChrome navigation={navigation} showCompany={showInlineCompanyFilter} showAppType={showAdminAppTypeSwitcher} />
+      ) : <>
       {showInlineCompanyFilter && (
         <CompanyFilter
           navigation={navigation}
@@ -458,6 +468,7 @@ const DefaultLayout = ({ children, navigation, route, options }) => {
           <AppTypeSwitcher />
         </View>
       )}
+      </>}
       <View style={[styles.content, { paddingBottom: bottomInsetCompensation }]}>
         {children}
       </View>
