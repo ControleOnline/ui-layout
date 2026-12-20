@@ -1,3 +1,4 @@
+jest.mock('react-native-vector-icons/FontAwesome', () => props => require('react').createElement('BrandIcon', props));
 const React = require('react'); const renderer = require('react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 jest.mock('@env', () => ({env: {API_ENTRYPOINT: 'http://localhost:8000'}}));
@@ -12,10 +13,10 @@ jest.mock('@controleonline/ui-default/src/react/components/files/DefaultFile', (
 jest.mock('@controleonline/ui-common/src/react/utils/fileUrl', () => ({resolveDefaultFileSource: file => file ? {uri: typeof file === 'string' ? file : file.url || `/files/${file.id}/download`, headers: {'API-TOKEN': 'must-not-leak'}} : null}));
 const Logo = require('../../../react/layouts/DefaultCompanyHeaderLogo').default;
 const {resolveHeaderCompanyBrand} = require('../../../react/layouts/DefaultCompanyHeaderLogo');
-it('prefers the unit logo and preserves the file owner for authenticated resolution', () => {
+it('uses only the selected company logo — never mainCompany fallback', () => {
   const company = {id: 14, logo: {id: 3}}, main = {id: 1, logo: {id: 4}};
   expect(resolveHeaderCompanyBrand(company, main)).toEqual({company, file: company.logo});
-  expect(resolveHeaderCompanyBrand({id: 14}, main)).toEqual({company: main, file: main.logo});
+  expect(resolveHeaderCompanyBrand({id: 14}, main)).toEqual({company: {id: 14}, file: null});
 });
 it('uses DefaultFile for the web logo, retains Home action and falls back visibly on errors', () => {
   const onPress = jest.fn(); let tree;
@@ -84,5 +85,14 @@ it('renders external logos through public Image without API credentials', () => 
   expect(tree.root.findAllByType('AuthenticatedFile')).toHaveLength(0);
   expect(tree.root.findByType('PublicImage').props.source).toEqual({uri: 'https://branding.example/logo.png'});
   expect(tree.root.findByType('PublicImage').props.headers).toBeUndefined();
+  renderer.act(() => tree.unmount());
+});
+
+it('preserves the existing desktop building fallback when no logo is configured', () => {
+  const Header = require('../../../react/layouts/DefaultCompanyHeader').default;
+  let tree;
+  renderer.act(() => {tree = renderer.create(React.createElement(Header, {options: {}, route: {name: 'OrderHistoryPage'}, company: {name: 'GYROS'}}));});
+  expect(tree.root.findByType('BrandIcon').props.name).toBe('building');
+  expect(tree.root.findByType('BrandIcon').props.color).toBe(mockThemeColors.headerText);
   renderer.act(() => tree.unmount());
 });

@@ -1,0 +1,20 @@
+{
+  "version": "1.0.25",
+  "rc": 1,
+  "branch": "rc/1.0.25-rc.1",
+  "baseMaster": "ebdade3108dd8a10db6ea9122767cd8e5fedc1f2",
+  "baseTag": "v1.0.24",
+  "tasks": [
+    34
+  ],
+  "taskRepository": "ControleOnline/ui-layout",
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/ui-layout": "5f2a6468dc50f4e6ea53f1fc541c884351066692"
+  },
+  "sources": {
+    "task-34": "114abcbbd47b7cc12ec84448f514c7c437f0fbfd",
+    "master": "ebdade3108dd8a10db6ea9122767cd8e5fedc1f2",
+    "staging": "d03f042aca45d4fc3c9f6b663a0beeb400b21914"
+  }
+}
